@@ -173,5 +173,5 @@ Fixed versions in `setup.cfg` that must match `nasapds/github-actions-base`:
 The roundup makes commits and pushes to `origin main`:
 - Uses `pdsen-ci@jpl.nasa.gov` / `PDSEN CI Bot` for commits
 - Commits: version files, changelogs, requirements
-- Always uses `--force` for push to `HEAD:main` (to handle detached HEAD in Actions)
+- Pushes to `HEAD:<branch>` without `--force` (to handle detached HEAD in Actions); a diverged remote makes the push fail rather than be overwritten
 - Configures `/github/workspace` as safe directory for git 2.36+

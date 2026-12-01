@@ -252,11 +252,11 @@ def commit(filename, message, branch_ref_name='main'):
     # to date` but we all guess it wouldn't hurt.
 
     try:
-        invokeGIT(['pull', '--no-rebase', '--quiet', '--no-edit', '--no-stat', branch_ref_name])
+        invokeGIT(['pull', '--no-rebase', '--quiet', '--no-edit', '--no-stat', 'origin', branch_ref_name])
     except InvokedProcessError:
         _logger.info('🔁 Pull before push to HEAD:%s failed but pressing on', branch_ref_name)
         pass
-    invokeGIT(['push', 'origin',  f'HEAD:{branch_ref_name}', '--force'])
+    invokeGIT(['push', 'origin',  f'HEAD:{branch_ref_name}'])
 
 
 def findNextMicro():

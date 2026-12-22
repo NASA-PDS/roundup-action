@@ -18,7 +18,7 @@ LABEL "com.github.actions.name"="PDS Roundup"
 
 ENV PYTHONUNBUFFERED=1
 ENV lasso_releasers=1.2.0
-ENV lasso_requirements=1.1.0
+ENV lasso_requirements=1.2.0
 ENV lasso_issues=1.4.0
 
 
@@ -47,10 +47,7 @@ RUN : &&\
     : Next, lasso.requirements &&\
     python3 -m venv /usr/src/req &&\
     /usr/src/req/bin/pip install --quiet --upgrade pip &&\
-    : The lasso-requirements-1.1.0 in PyPI has a bug in that it treats Python releases with Java -SNAPSHOT versions &&\
-    : So we will use the tagged version from GitHub for now &&\
-    : /usr/src/req/bin/pip install --quiet lasso-requirements~=${lasso_requirements} &&\
-    /usr/src/req/bin/pip install --quiet git+https://github.com/NASA-pds/lasso-requirements.git@main &&\
+    /usr/src/req/bin/pip install --quiet lasso-requirements==${lasso_requirements} &&\
     ln -s /usr/src/req/bin/requirement-report /usr/local/bin &&\
     : &&\
     : Now lasso.issues &&\

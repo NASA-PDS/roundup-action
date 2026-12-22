@@ -50,7 +50,7 @@ RUN : &&\
     : The lasso-requirements-1.1.0 in PyPI has a bug in that it treats Python releases with Java -SNAPSHOT versions &&\
     : So we will use the tagged version from GitHub for now &&\
     : /usr/src/req/bin/pip install --quiet lasso-requirements~=${lasso_requirements} &&\
-    /usr/src/req/bin/pip install --quiet git+https://github.com/NASA-pds/lasso-requirements.git@python3.13 &&\
+    /usr/src/req/bin/pip install --quiet git+https://github.com/NASA-pds/lasso-requirements.git@main &&\
     ln -s /usr/src/req/bin/requirement-report /usr/local/bin &&\
     : &&\
     : Now lasso.issues &&\

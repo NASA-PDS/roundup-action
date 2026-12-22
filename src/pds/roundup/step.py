@@ -95,6 +95,32 @@ class Step(object):
 
         delete_tags('release/*', skip_tags=in_use)
 
+    def _determineFutureRelease(self):
+        '''Figure out the upcoming release version (``X.Y.Z``) from the ``release/X.Y[.Z]`` tag,
+        or ``«unknown»`` if it can't be determined. For NASA-PDS/roundup-action#29.
+        '''
+        _logger.debug('🏷 Figuring out the future release')
+        try:
+            tag = invokeGIT(['describe', '--tags', '--abbrev=0', '--match', 'release/*']).strip()
+            if not tag:
+                raise RuntimeError
+        except (RuntimeError, InvokedProcessError):
+            _logger.debug('🕊 Cannot determine what tag we are on for the future release, so using «unknown»')
+            return '«unknown»'
+
+        match = TAG_RE.match(tag)
+        if not match:
+            _logger.debug('🐎 This is not a ``release/`` tag, so using «unknown»')
+            return '«unknown»'
+        major, minor, micro = int(match.group(1)), int(match.group(2)), match.group(4)
+        _logger.debug('🔖 Okay, we got version %d.%d.%s', major, minor, micro)
+        if micro is None:
+            _logger.debug('🔬 No micro release, so figuring out one by context')
+            micro = findNextMicro()
+        tag = f'{major}.{minor}.{micro}'
+        _logger.debug('🆕 Future release will be %s', tag)
+        return tag
+
     def get_branch_ref(self):
         '''Utility: get the name of the branch reference for the repository being rounded up'''
         # Should this be main always for stable roundups? No this breaks requirements step for python builds.
@@ -157,32 +183,6 @@ class ChangeLogStep(Step):
                 ' "improvements":{"prefix":"**Improvements:**","labels":["enhancement"]},' \
                 ' "defects":{"prefix":"**Defects:**","labels":["bug"]}}'
 
-    def _determineFutureRelease(self):
-        '''Figure out a suitable setting for the changelog generator's ``--future-release`` argument.
-        For NASA-PDS/roundup-action#29.
-        '''
-        _logger.debug('🏷 For changelog generation, figuring out the future release')
-        try:
-            tag = invokeGIT(['describe', '--tags', '--abbrev=0', '--match', 'release/*']).strip()
-            if not tag:
-                raise RuntimeError
-        except (RuntimeError, InvokedProcessError):
-            _logger.debug('🕊 Cannot determine what tag we are on for changelog future, so using «unknown»')
-            return '«unknown»'
-
-        match = TAG_RE.match(tag)
-        if not match:
-            _logger.debug('🐎 This is not a ``release/`` tag, so using «unknown»')
-            return '«unknown»'
-        major, minor, micro = int(match.group(1)), int(match.group(2)), match.group(4)
-        _logger.debug('🔖 Okay, we got version %d.%d.%s', major, minor, micro)
-        if micro is None:
-            _logger.debug('🔬 No micro release, so figuring out one by context')
-            micro = findNextMicro()
-        tag = f'{major}.{minor}.{micro}'
-        _logger.debug('🆕 Future release will be %s', tag)
-        return tag
-
     def execute(self):
         token = self.getToken()
         if not token:
@@ -241,6 +241,11 @@ class RequirementsStep(Step):
         ]
         if not self.assembly.isStable():
             argv.append('--dev')
+        else:
+            # NASA-PDS/roundup-action#194: the release tag doesn't exist yet, so name the upcoming release
+            release = self._determineFutureRelease()
+            if release != '«unknown»':
+                argv.extend(['--release', f'v{release}'])
         generatedFile = invoke(argv).strip()
         if not generatedFile:
             _logger.warn('🤨 Did not get a requirements file from the requirement-report; will skip it')

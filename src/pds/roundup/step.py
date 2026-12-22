@@ -6,11 +6,14 @@ from enum import Enum
 from .errors import InvokedProcessError
 from .util import (
     git_pull, commit, invoke, invokeGIT, findNextMicro, TAG_RE, VERSION_RE, get_branch_from_tag, delete_tags,
-    has_active_workflow_run,
+    has_active_workflow_run, get_rc_number,
 )
 import logging, github3, tempfile, zipfile, os, time
 
 _logger = logging.getLogger(__name__)
+
+# Placeholder for an upcoming release version that can't be determined
+UNKNOWN_RELEASE = '«unknown»'
 
 # How long to wait before trusting that a release tag has no workflow run in flight
 RUN_VISIBILITY_DELAY_SECONDS = 10
@@ -100,24 +103,28 @@ class Step(object):
         or ``«unknown»`` if it can't be determined. For NASA-PDS/roundup-action#29.
         '''
         _logger.debug('🏷 Figuring out the future release')
-        try:
-            tag = invokeGIT(['describe', '--tags', '--abbrev=0', '--match', 'release/*']).strip()
-            if not tag:
-                raise RuntimeError
-        except (RuntimeError, InvokedProcessError):
-            _logger.debug('🕊 Cannot determine what tag we are on for the future release, so using «unknown»')
-            return '«unknown»'
+        # Prefer the tag that triggered this run; a branch pull may have brought in a newer ``release/*`` tag
+        tag = self.assembly.context.environ.get('GITHUB_REF_NAME', '')
+        if not TAG_RE.match(tag):
+            try:
+                tag = invokeGIT(['describe', '--tags', '--abbrev=0', '--match', 'release/*']).strip()
+                if not tag:
+                    raise RuntimeError
+            except (RuntimeError, InvokedProcessError):
+                _logger.debug('🕊 Cannot determine what tag we are on for the future release, so using «unknown»')
+                return UNKNOWN_RELEASE
 
         match = TAG_RE.match(tag)
         if not match:
             _logger.debug('🐎 This is not a ``release/`` tag, so using «unknown»')
-            return '«unknown»'
+            return UNKNOWN_RELEASE
         major, minor, micro = int(match.group(1)), int(match.group(2)), match.group(4)
         _logger.debug('🔖 Okay, we got version %d.%d.%s', major, minor, micro)
         if micro is None:
             _logger.debug('🔬 No micro release, so figuring out one by context')
             micro = findNextMicro()
-        tag = f'{major}.{minor}.{micro}'
+        rc_n = get_rc_number(tag)
+        tag = f'{major}.{minor}.{micro}-rc.{rc_n}' if rc_n is not None else f'{major}.{minor}.{micro}'
         _logger.debug('🆕 Future release will be %s', tag)
         return tag
 
@@ -244,7 +251,7 @@ class RequirementsStep(Step):
         else:
             # NASA-PDS/roundup-action#194: the release tag doesn't exist yet, so name the upcoming release
             release = self._determineFutureRelease()
-            if release != '«unknown»':
+            if release != UNKNOWN_RELEASE:
                 argv.extend(['--release', f'v{release}'])
         generatedFile = invoke(argv).strip()
         if not generatedFile:

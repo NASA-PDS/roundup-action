@@ -41,5 +41,24 @@ class RequirementsStepTest(unittest.TestCase):
         self.assertNotIn('--release', argv)
 
 
+def _future(ref_name, described='release/9.9.9'):
+    '''Run ``_determineFutureRelease`` with the triggering ref and ``git describe`` result stubbed.'''
+    assembly = mock.Mock()
+    assembly.context.environ = {'GITHUB_REF_NAME': ref_name}
+    with mock.patch.object(step, 'invokeGIT', return_value=described):
+        return step.Step(assembly)._determineFutureRelease()
+
+
+class FutureReleaseTest(unittest.TestCase):
+    def test_uses_triggering_tag_over_git_describe(self):
+        self.assertEqual('1.2.3', _future('release/1.2.3'))
+
+    def test_preserves_release_candidate_suffix(self):
+        self.assertEqual('4.1.0-rc.1', _future('release/4.1.0-rc.1'))
+
+    def test_falls_back_to_git_describe(self):
+        self.assertEqual('9.9.9', _future('main'))
+
+
 if __name__ == '__main__':
     unittest.main()

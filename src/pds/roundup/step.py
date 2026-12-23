@@ -98,9 +98,10 @@ class Step(object):
 
         delete_tags('release/*', skip_tags=in_use)
 
-    def _determineFutureRelease(self):
+    def _determineFutureRelease(self, includeRC=False):
         '''Figure out the upcoming release version (``X.Y.Z``) from the ``release/X.Y[.Z]`` tag,
-        or ``«unknown»`` if it can't be determined. For NASA-PDS/roundup-action#29.
+        or ``«unknown»`` if it can't be determined. With ``includeRC``, a release-candidate tag keeps
+        its ``-rc.N`` suffix. For NASA-PDS/roundup-action#29.
         '''
         _logger.debug('🏷 Figuring out the future release')
         # Prefer the tag that triggered this run; a branch pull may have brought in a newer ``release/*`` tag
@@ -123,7 +124,7 @@ class Step(object):
         if micro is None:
             _logger.debug('🔬 No micro release, so figuring out one by context')
             micro = findNextMicro()
-        rc_n = get_rc_number(tag)
+        rc_n = get_rc_number(tag) if includeRC else None
         tag = f'{major}.{minor}.{micro}-rc.{rc_n}' if rc_n is not None else f'{major}.{minor}.{micro}'
         _logger.debug('🆕 Future release will be %s', tag)
         return tag
@@ -250,7 +251,7 @@ class RequirementsStep(Step):
             argv.append('--dev')
         else:
             # NASA-PDS/roundup-action#194: the release tag doesn't exist yet, so name the upcoming release
-            release = self._determineFutureRelease()
+            release = self._determineFutureRelease(includeRC=True)
             if release != UNKNOWN_RELEASE:
                 argv.extend(['--release', f'v{release}'])
         generatedFile = invoke(argv).strip()

@@ -18,7 +18,7 @@ LABEL "com.github.actions.name"="PDS Roundup"
 
 ENV PYTHONUNBUFFERED=1
 ENV lasso_releasers=1.2.0
-ENV lasso_requirements=1.2.0
+ENV lasso_requirements=1.2.1
 ENV lasso_issues=1.4.0
 
 
